@@ -1,0 +1,58 @@
+{
+  "prereg_version": "grailb-prereg-v1",
+  "number": 4,
+  "prev_sha256": "8537043812cfb855c0032bf40890287a2b6eb5695c5ad4cce0f04d1a6c347e22",
+  "created_at": "2027-01-01T23:19:02Z",
+  "log_tip": {
+    "chain_seq": 5975,
+    "chain_hash": "b77f746da07027f8194f8569931f870bbdebf248427b76fcae8d6f7169102cf5"
+  },
+  "title": "Does GRAILB add to Baseline v2 on Kubernetes? Frozen weights, new pull requests (replaces 1)",
+  "question": "With weights fixed in advance, does a forecast built from Baseline v2 and GRAILB beat Baseline v2 alone on pull requests sealed after preregistration 1 was written?",
+  "plan": {
+    "why": "This replaces preregistration 1 and keeps its weights, forecast, measure and success rule. It changes four things, besides wording: the test now also stops if Baseline v2 or GRAILB's corpus changes, it says more exactly where the earlier figure came from, it says what the control can't show, and it says what happens if Baseline v1 stops running. On 2027-01-01 the calibration page showed a gain of +0.032 in forecast skill (95% interval +0.010 to +0.055) on 206 Kubernetes pull requests. That figure pooled engines 1.6.0 and 1.7.0. On engine 1.7.0 alone, the only one tested here, it was +0.033 (-0.010 to +0.076) on 80, which is not clear of zero. In the same pooled table, adding Baseline v1 instead of GRAILB gave +0.034 (-0.008 to +0.076), on 195. Those outcomes were already known, and we had looked at the data several ways, so it needs confirming on new ones. No result on the pull requests tested here had been computed when this was written.",
+    "pull_requests": "kubernetes/kubernetes, engine 1.7.0, GRAILB on claude-haiku-5-5, readings with a chain_seq above 5970, the same starting point as preregistration 1, where GRAILB, Baseline v2 and Baseline v1 each put some probability on merged or closed.",
+    "baseline_v2": "Claude Sonnet 5.5, with the prompt it used when preregistration 1 was written.",
+    "corpus": "No documents are added to, removed from or re-ingested into GRAILB's corpus while this runs. Changes the engine makes to its own state while answering are part of engine 1.7.0 and do not count as a change.",
+    "forecast": "p = merged / (merged + closed) for each arm, kept between 0.02 and 0.98. Combined chance of merging = 1 / (1 + exp(-(w0 + w1 * logodds(v2) + w2 * logodds(other)))), using the weights in data. Baseline v2 alone uses its own two weights. Nothing is refitted.",
+    "primary_measure": "Brier score of Baseline v2 alone minus Brier score of Baseline v2 + GRAILB, divided by m(1 - m), where m is the merge rate among the pull requests tested. 95% interval as computed by the calibration page (delta method).",
+    "success": "The whole 95% interval is above zero. Anything else is reported as not confirmed, which is not evidence of no effect.",
+    "control": "Baseline v2 + Baseline v1, computed the same way and reported beside it. It does not change the success rule. It is a weak control: Baseline v1's frozen weight is about -0.02, so this forecast will be close to Baseline v2 alone whatever happens. Whether GRAILB adds more than the same model without the substrate is reported under preregistration 3, using Baseline v3.",
+    "if_baseline_v1_stops": "If Baseline v1 stops running, or its model or prompt changes, the test continues. Pull requests sealed from then on no longer need a Baseline v1 forecast, and the control is reported only on those sealed before.",
+    "also_reported": "AUC for each forecast, and how many eligible readings were still open.",
+    "when": "Once. When the calibration page first shows 300 or more eligible pull requests resolved, every eligible one resolved by then is tested. The list of readings used is then sealed as a further entry, with the result, so anyone can recompute it. Until 300, only the count is shown.",
+    "stops_early_if": "GRAILB's engine, model or corpus (as defined above), or Baseline v2's model or prompt, changes before 300 resolve. What has resolved by then is reported and marked incomplete, with the reason for the change.",
+    "published": "On the calibration page, whichever way it goes."
+  },
+  "data": {
+    "frozen_at": "2027-01-01T20:52:28.241Z",
+    "cutoff_seq": 5970,
+    "chain_tip": "3c5f1c9dc32137e1a6b1cf754b03787f3687ff95113a6e02edeed0d449760d3e",
+    "repo": "kubernetes/kubernetes",
+    "engine": "1.7.0",
+    "fitted_on": 159,
+    "weights": {
+      "order": [
+        "intercept",
+        "v2",
+        "other"
+      ],
+      "v2_alone": [
+        -2.194322070362318,
+        2.1287164958278666
+      ],
+      "v2_grailb": [
+        -1.9557775428460038,
+        1.7802992073728174,
+        0.6562673841595603
+      ],
+      "v2_v1": [
+        -2.1467370708661,
+        2.134586423211022,
+        -0.01621329646002296
+      ]
+    }
+  },
+  "supersedes": 1,
+  "supersedes_reason": "Adds stop conditions for Baseline v2 and GRAILB's corpus, says what happens if Baseline v1 stops, and describes the earlier figure and the control more exactly. Weights, measure and success rule are unchanged."
+}
