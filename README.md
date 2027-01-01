@@ -15,7 +15,7 @@ python verify.py
 
 You don't need a Bitcoin node. Without one, `verify.py` computes from your copy of each anchor the merkle root a specific Bitcoin block must have, then asks two independent public explorers (blockstream.info and mempool.space) for that block's real merkle root. The output says when it relied on them. If you'd rather trust nothing but your own node, pass `--no-explorer`.
 
-The scores, calls and per-PR results built on this log are at [log.grailb.com/calibration-log](https://log.grailb.com/calibration-log). Every number there traces to a `chain_seq` here.
+The scores, calls and per-PR results built on this log are at [log.grailb.com/calibration-log](https://log.grailb.com/calibration-log). Every number there traces to a `chain_seq` here. Tests we describe before their results exist are in [`preregistrations/`](preregistrations); see [Preregistrations](#preregistrations).
 
 ---
 
@@ -50,6 +50,10 @@ Each record's `content_hash` commits to the full analysis, but we don't publish 
 | `anchors/NNNNNN.tip.ots` | An OpenTimestamps proof anchoring that tip to the Bitcoin blockchain. |
 | `grailb_chain.py` | The canonical hash-chain definition. The same file runs in production. |
 | `grailb_policy.py` | When a PR may be sealed: what counts as a human response. The rule our crawler applies, written down so you can check it. |
+| `preregistrations/NNNN.json` | A test described before its result existed. Never edited once published. |
+| `preregistrations/NNNN.json.ots` | An OpenTimestamps proof anchoring that file to the Bitcoin blockchain. |
+| `grailb_prereg.py` | The rules a preregistration must follow. `verify.py` applies them. |
+| `prereg.py` | The script we use to write one. You don't need it to check them. |
 | `verify.py` | The verifier. Run it. |
 
 ## The record format
@@ -77,6 +81,24 @@ Each record's `content_hash` commits to the full analysis, but we don't publish 
 
 What the seal covers: `chain_hash` commits to `content_hash` (the output), `trace_hash` (the retrieval trace, which also records the model) and `merged_hash` (the analytical layer), so every Bitcoin anchor fixes all three for every record before it. Records `1` to `180` seal only `content_hash`, and `181` to `186` seal `content_hash` and `trace_hash`; every record from `187` on seals all three. `verify.py` reports this on every run, so you don't have to take these numbers from us. `repo`, `pr_number` and `pr_url` aren't hashed directly, but `pr_identifier` is, and it equals `sha256("{repo}::pr::{pr_number}")`; `verify.py` recomputes it for every record, so a record can't be relabelled to a different pull request.
 
+## Preregistrations
+
+Before running some tests, we write down the question, which pull requests count, what we'll measure, what counts as a win and when we'll look. That way we can't pick the question after seeing the answer. The [scores page](https://log.grailb.com/calibration-log) lists each test and shows how many of its pull requests have resolved.
+
+Each file in `preregistrations/` is tied down three ways:
+
+- **To the one before it.** `prev_sha256` is the SHA-256 of the previous file, byte for byte. Changing, removing or reordering an earlier one breaks the link after it.
+- **To this log.** `log_tip` names the newest record when it was written, by `chain_seq` and `chain_hash`, so it can't have been written before that record was sealed.
+- **To Bitcoin.** Its `.ots` proof shows it existed no later than a given block.
+
+We never edit a published one. If a plan changes, we add a new file that says which one it replaces (`supersedes`) and why. Results are added as new files too. `verify.py` checks the links, the records they name and the timestamps.
+
+What they don't prove:
+
+- **That the newest one was never withdrawn.** Nothing links to it until the next one exists, so only git history and any copy of its proof would show that it's gone.
+- **What we had already seen.** A proof shows when a plan existed, not what we knew when we wrote it. Each file says what we knew, and that part rests on our word.
+- **Anything about the baselines they compare against.** Those readings aren't sealed; see [below](#what-this-does-not-prove).
+
 ## What this proves
 
 **No prediction has been quietly removed.**
@@ -101,7 +123,7 @@ Being precise about this is the point of the exercise.
 - **An OTS proof is an upper bound, not an exact time.** It shows a hash existed *no later than* a Bitcoin block. It cannot show the hash wasn't created earlier. "Sealed before the PR resolved" is exactly an upper-bound claim, so this is the right direction, but it is not a claim that the timestamp is precise.
 - **Records newer than the last confirmed anchor are not yet independently timestamped.** OTS confirmation takes a few hours. `verify.py` tells you how many records fall into this window. Until an anchor confirms, the only timestamp on a record is GitHub's, which we could overwrite by force-pushing. Treat the unanchored tail with the skepticism it deserves.
 - **What the analyses say.** Not public; see below.
-- **Anything about the baselines.** The scores page compares GRAILB with two baseline models. Their readings are kept for our own record but aren't sealed in this log, so nothing here shows they weren't altered or rerun. Those comparisons rest on our word in a way GRAILB's own readings don't.
+- **Anything about the baselines.** The scores page compares GRAILB with two baseline models, and we're collecting a third that isn't scored yet. Their readings are kept for our own record but aren't sealed in this log, so nothing here shows they weren't altered or rerun. Those comparisons rest on our word in a way GRAILB's own readings don't.
 - **That the log is complete with respect to reality.** The chain proves no record was removed *from the log*. If the instrument were never pointed at a PR at all, nothing here would show that.
 
 ## Spot-checking a single pull request
@@ -198,6 +220,15 @@ grep '"chain_seq": *1050,' calibration_log.jsonl   # the comma keeps 1050 from m
 ```
 
 The two `chain_hash` values must be identical.
+
+A preregistration. The first command's hash must equal the `prev_sha256` the second prints, and the third checks the timestamp:
+
+```bash
+shasum -a 256 preregistrations/0001.json
+grep prev_sha256 preregistrations/0002.json
+ots --no-bitcoin verify preregistrations/0001.json.ots
+# To verify manually, check that Bitcoin block … has merkleroot …
+```
 
 A result, if one has been shared with you under NDA:
 
