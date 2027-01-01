@@ -34,6 +34,10 @@ What it checks, in order:
      --no-explorer to refuse that trust; without a node the result is then
      INCOMPLETE, not FAILED.
 
+  2b. PREREGISTRATIONS (offline, timestamps need `ots`)
+     Checks that the tests GRAILB described in advance are linked and unaltered,
+     which reading each was written after, and the Bitcoin block it existed by.
+
   3. CONTENT (optional, --fetch, needs network and an API that serves results)
      For each record, fetches the full analysis result and confirms it hashes
      to the published content_hash. The analyses are NOT currently served
@@ -67,6 +71,7 @@ from pathlib import Path
 
 from grailb_chain import PUBLISHED_FIELDS, replay_chain
 from grailb_policy import POLICY_VERSION, RESPONSE_KINDS, counts_as_response, is_bot
+from grailb_prereg import check_preregs, prereg_files, proof_of
 
 # There is deliberately no default here. --fetch is the only check that talks to
 # GRAILB's infrastructure, and it is optional by design: the chain and timestamp
@@ -506,6 +511,70 @@ def check_timestamps(repo: Path, records: list[dict], use_explorers: bool = True
     return None
 
 
+def check_preregistrations(repo: Path, records: list[dict], use_explorers: bool = True,
+                           grace_minutes: int = 30) -> bool | None:
+    """Returns True (all hold), False (something is wrong), None (could not check)."""
+    print("\n2b. PREREGISTRATIONS")
+    files = prereg_files(repo)
+    errors = check_preregs(repo, records)
+    for e in errors:
+        bad(e)
+    if errors:
+        return False
+    if not files:
+        print(f"{DIM}        none{RESET}")
+        return True
+    ok(f"{len(files)} preregistration(s), linked in order, none missing between them")
+
+    have_ots = subprocess.run(["which", "ots"], capture_output=True).returncode == 0
+    replaced = {json.loads(p.read_bytes())["supersedes"] for p in files}
+    failed = incomplete = False
+    for path in files:
+        d = json.loads(path.read_bytes())
+        label = f"{path.name} “{d['title']}”" + (" (since replaced)" if d["number"] in replaced else "")
+        after = f"written after reading {d['log_tip']['chain_seq']}"
+        proof = proof_of(path)
+        if not proof.exists():
+            age = time.time() - tip_written_at(repo, path)
+            if age < grace_minutes * 60:
+                warn(f"{label}: {after}, not yet stamped — expected, stamping runs on a schedule")
+                incomplete = True
+            else:
+                bad(f"{label}: no .ots after {fmt_age(age)} — NOT ANCHORED")
+                failed = True
+            continue
+        if not have_ots:
+            warn(f"{label}: {after}; `ots` not installed, so its timestamp wasn't checked")
+            incomplete = True
+            continue
+        proc = subprocess.run(["ots", "verify", str(proof.relative_to(repo))],
+                              cwd=repo, capture_output=True, text=True)
+        out = (proc.stdout + proc.stderr).strip()
+        low = out.lower()
+        if "does not match" in low:
+            bad(f"{label}: the file was changed after it was timestamped")
+            failed = True
+        elif "success!" in low or "as of" in low:
+            ok(f"{label}: {after}; {out.splitlines()[-1]}")
+        else:
+            state, msg = check_via_explorers(repo, proof) if use_explorers else ("unreachable", "explorers not used")
+            if state == "confirmed":
+                ok(f"{label}: {after}, existed by {msg}")
+            elif state == "mismatch":
+                bad(f"{label}: {msg}")
+                failed = True
+            elif state == "unreachable":
+                warn(f"{label}: {after}; its timestamp couldn't be checked from this machine ({msg})")
+                incomplete = True
+            elif "pending" in low or "pending" in msg.lower():
+                warn(f"{label}: {after}; stamped, awaiting Bitcoin confirmation")
+                incomplete = True
+            else:
+                bad(f"{label}: {out[:160]}")
+                failed = True
+    return False if failed else None if incomplete else True
+
+
 def check_content(records: list[dict], api: str) -> bool:
     print("\n3. CONTENT")
     passed = True
@@ -885,6 +954,7 @@ def main() -> int:
     chain_ok = check_chain(records)
     id_ok = check_identity(records) if records else True
     ts_ok = check_timestamps(repo, records, use_explorers=not args.no_explorer, verbose=args.verbose)
+    prereg_ok = check_preregistrations(repo, records, not args.no_explorer, args.grace)
     content_ok: bool | None = None
     if args.fetch:
         content_ok = check_content(records, args.api)
@@ -894,7 +964,7 @@ def main() -> int:
 
     # content_ok is None when --fetch wasn't requested. That's not a check that
     # failed to run; it's a check nobody asked for. Only count it if requested.
-    results = [stamped_ok, chain_ok, id_ok, ts_ok] + ([content_ok] if args.fetch else [])
+    results = [stamped_ok, chain_ok, id_ok, ts_ok, prereg_ok] + ([content_ok] if args.fetch else [])
 
     print()
     if any(r is False for r in results):
@@ -907,6 +977,8 @@ def main() -> int:
         skipped = []
         if ts_ok is None:
             skipped.append("timestamps")
+        if prereg_ok is None:
+            skipped.append("preregistration timestamps")
         if args.fetch and content_ok is None:
             skipped.append("content")
         print(f"{YELLOW}INCOMPLETE{RESET} — everything checked passed, but "
