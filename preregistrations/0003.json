@@ -1,0 +1,32 @@
+{
+  "prereg_version": "grailb-prereg-v1",
+  "number": 3,
+  "prev_sha256": "5e097fd7417c5fe19846588ba589dda1cbd2fe5a676927772dad27db9e40863d",
+  "created_at": "2027-01-01T21:06:50Z",
+  "log_tip": {
+    "chain_seq": 5971,
+    "chain_hash": "85eb978433a31e5bbbba4444e5353b802fa882f853624773d205b8144c15f9cc"
+  },
+  "title": "GRAILB against Baseline v3: what counts as a win",
+  "question": "On Kubernetes pull requests, does GRAILB rank closures better than the same model without GRAILB's corpus, retrieval or other steps?",
+  "plan": {
+    "why": "Preregistration 2 seals which pull requests, groups and measures we compare, but not which result decides the question. With three measures and three groups, one could look good by luck. This picks one in advance. It adds to preregistration 2 and does not replace it. No v3 result had been scored or compared when this was written. We had seen individual v3 forecasts, mostly their probabilities, and may have seen some beside their outcomes, but had not tallied them or compared them with GRAILB's results.",
+    "deciding_measure": "Ranking (AUC), GRAILB minus Baseline v3, on the same pull requests. Risk of closing = closed / (merged + closed), with deferred / open left out and ties counting half. 95% interval by DeLong's method for paired readings, as on the calibration page.",
+    "deciding_group": "kubernetes/kubernetes, with GRAILB on engine 1.7.0 and claude-haiku-5-5. Chosen because GRAILB's corpus is deepest there and its results so far are strongest there.",
+    "pull_requests": "As in preregistration 2, where both arms put some probability on merged or closed.",
+    "win": "The whole 95% interval is above zero: the substrate helps GRAILB rank closures on Kubernetes.",
+    "loss": "The whole interval is below zero: the substrate makes ranking worse.",
+    "otherwise": "Not settled. With 300 pull requests only a gap of roughly 0.07 to 0.12 or more is likely to be detected, depending on how closely the two arms agree, so this is not evidence that the substrate does nothing.",
+    "when": "Once, when 300 or more eligible Kubernetes pull requests have first resolved. Every eligible one resolved by then is used, and the list of readings is sealed with the result.",
+    "first_comparison": "The comparison preregistration 2 promises, at 300 v3 pull requests across all repositories, will come sooner and is marked as early. Collection continues whatever it shows, and its Kubernetes figure does not decide this question.",
+    "also_reported": "Everything else in preregistration 2, and whether the plain average of Baseline v2's and GRAILB's closing risks ranks closures better than the plain average of Baseline v2's and Baseline v3's, on the pull requests all three have. None of these decide the question.",
+    "corpus": "No documents are added to, removed from or re-ingested into GRAILB's corpus while this runs. Changes the engine makes to its own state while answering are part of engine 1.7.0 and do not count as a change.",
+    "stops_early_if": "GRAILB's engine, model or corpus (as defined above), or Baseline v3's model or prompt, changes before 300 resolve. What has resolved by then is reported and marked incomplete, with the reason for the change.",
+    "prediction": "We expect Claude Haiku 5.5 alone to do well on Kubernetes, because it has probably trained on the project's public history, so the gain there may be small and this test may well end as not settled. We expect a larger gain on repositories the model can't have seen. This comparison does not test that second part.",
+    "what_it_cannot_show": "Which part of the substrate helps. A win could come from retrieval, base rates or the graph's structure; separating those needs another arm. The pull requests tested are also the ones that resolved first, so the result may not hold for those that stay open for months.",
+    "published": "On the calibration page, whichever way it goes."
+  },
+  "data": null,
+  "supersedes": null,
+  "supersedes_reason": null
+}
