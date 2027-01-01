@@ -1,0 +1,25 @@
+{
+  "prereg_version": "grailb-prereg-v1",
+  "number": 2,
+  "prev_sha256": "c422ad5a257ebab17d5c53b6887be23946b7e263c8fe034b71e41d3b795cede4",
+  "created_at": "2027-01-01T21:06:03Z",
+  "log_tip": {
+    "chain_seq": 5971,
+    "chain_hash": "85eb978433a31e5bbbba4444e5353b802fa882f853624773d205b8144c15f9cc"
+  },
+  "title": "How much of GRAILB's result is the substrate? GRAILB against Baseline v3",
+  "question": "Does GRAILB do better than the same model with the same stage instructions but none of GRAILB's corpus, retrieval or other steps?",
+  "plan": {
+    "already_public": "These rules were stated in section 6 of the calibration page before this file was written. This file seals them; it names the rubric version and changes nothing else. Collection had already started, and no v3 result had been scored or compared when this was written. We had seen individual v3 forecasts, mostly their probabilities, and may have seen some beside their outcomes, but had not tallied them or compared them with GRAILB's results.",
+    "arms": "GRAILB, and Baseline v3: Claude Haiku 5.5 with GRAILB's stage instructions, shown the pull request only.",
+    "pull_requests": "New pull requests since 2026-12-30 19:29 UTC that both arms have.",
+    "left_out": "Pull requests that closed before their seal, and any v3 couldn't run within 24 hours of it. We say how many.",
+    "measures": "Ranking (AUC), probability skill and score, under rubric v4.3.",
+    "groups": "Reported separately for kubernetes/kubernetes, for rust-lang/rust rollups (titles starting \"Rollup of\") and for other rust-lang/rust pull requests. A group with fewer than 100 is marked preliminary.",
+    "when": "The first comparison comes when 300 of v3's pull requests have resolved.",
+    "published": "Whichever way it goes."
+  },
+  "data": null,
+  "supersedes": null,
+  "supersedes_reason": null
+}
